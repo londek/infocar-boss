@@ -21,6 +21,12 @@ Scanner and auto‑rebooker for practical exam slots at WORD (Info‑Car)
 
 </div>
 
+<div align="center">
+
+✅ <strong>Proven in practice:</strong> this tool helped reduce my real practical exam wait by <strong>24 days</strong> via auto‑rescheduling.
+
+</div>
+
 An intuitive terminal app that:
 - Logs into Info‑Car
 - Periodically scans available slots and picks the earliest within your date/time window

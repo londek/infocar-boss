@@ -21,6 +21,12 @@ Skaner i auto‑przebooker terminów egzaminów praktycznych WORD (Info‑Car)
 
 </div>
 
+<div align="center">
+
+✅ <strong>Sprawdzone w praktyce:</strong> narzędzie skróciło realny czas oczekiwania na mój egzamin praktyczny o <strong>24 dni</strong> dzięki auto‑przebookowaniu.
+
+</div>
+
 Intuicyjna aplikacja terminalowa, która:
 - Loguje się do Info‑Car
 - Cyklicznie skanuje terminy i wybiera najwcześniejszy w podanym oknie dat/godzin
