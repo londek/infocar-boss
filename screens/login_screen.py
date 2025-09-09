@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Center, Container
-from textual.widgets import Button, Input, Label, Static
+from textual.widgets import Button, Input, Label
 from textual.screen import Screen
 from textual.binding import Binding
 
@@ -100,7 +100,7 @@ class LoginScreen(Screen):
         default_h_to = cfg.hour_to or "20:00"
 
         main_container = Container(
-            Static(),
+            Label(),
             Center(Horizontal(
                 Label("Username", classes="lbl"),
                 Input(placeholder="email@example.com", id="username", value=cfg.username, classes="fld"),
@@ -116,7 +116,7 @@ class LoginScreen(Screen):
                 Input(placeholder="xxxxxxxxxxxxxxxxxxxxxxxx", password=True, id="capmonster", value=cfg.capmonster_key, classes="fld"),
                 classes="row",
             )),
-            Static(),
+            Label(),
             Center(Horizontal(
                 Label("Date from", classes="lbl"),
                 Input(placeholder="YYYY-MM-DD", id="date_from", value=default_from, classes="fld"),
@@ -127,7 +127,7 @@ class LoginScreen(Screen):
                 Input(placeholder="YYYY-MM-DD", id="date_to", value=default_to, classes="fld"),
                 classes="row",
             )),
-            Static(),
+            Label(),
             Center(Horizontal(
                 Label("Hour from", classes="lbl"),
                 Input(placeholder="HH:MM", id="hour_from", value=default_h_from, classes="fld"),
@@ -141,12 +141,12 @@ class LoginScreen(Screen):
             Center(
                 Horizontal(
                     Spinner(id="spinner"),
-                    Static(id="ticker_text"),
+                    Label(id="ticker_text"),
                     id="ticker_container",
                     classes="hidden"
                 ),
             ),
-            Center(Static(id="errors")),
+            Center(Label(id="errors")),
             id="main_container",
         )
 
@@ -179,10 +179,10 @@ class LoginScreen(Screen):
         self.action_login()
 
     def action_login(self) -> None:
-        ticker_text: Static = self.query_one("#ticker_text")
+        ticker_text: Label = self.query_one("#ticker_text")
         ticker_container: Horizontal = self.query_one("#ticker_container")
 
-        errors: Static = self.query_one("#errors")
+        errors: Label = self.query_one("#errors")
         username: Input = self.query_one("#username")
         password: Input = self.query_one("#password")
         capmonster: Input = self.query_one("#capmonster")

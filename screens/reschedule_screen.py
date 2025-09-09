@@ -3,7 +3,7 @@ from __future__ import annotations
 from textual.app import ComposeResult
 from textual.screen import Screen
 from textual.containers import Container, Center, Horizontal
-from textual.widgets import Static, Label
+from textual.widgets import Label
 
 from datetime import datetime
 import time
@@ -41,12 +41,6 @@ class RescheduleScreen(Screen):
 
         .hidden {
             display: none;
-        }
-
-        Center {
-            content-align: center middle;
-            width: auto;
-            height: auto;
         }
     """
 
@@ -107,10 +101,10 @@ class RescheduleScreen(Screen):
                 saved_days = max(saved_days, 0)
 
                 def show_success():
-                    self.query_one("#details_line", Static).update("Check your email for details")
-                    self.query_one("#old_date", Static).update(f"Old date: {old_date_str}")
-                    self.query_one("#new_date", Static).update(f"New date: {new_date_str}")
-                    self.query_one("#saving_line", Static).update(f"With us you are saving {saved_days} days")
+                    self.query_one("#details_line", Label).update("Check your email for details")
+                    self.query_one("#old_date", Label).update(f"Old date: {old_date_str}")
+                    self.query_one("#new_date", Label).update(f"New date: {new_date_str}")
+                    self.query_one("#saving_line", Label).update(f"With us you are saving {saved_days} days")
 
                 ticker_container.add_class("hidden")
 

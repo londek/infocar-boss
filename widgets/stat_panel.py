@@ -28,7 +28,7 @@ class StatPanel(Static):
         self.init_text = body
 
     def compose(self) -> ComposeResult:
-        self.value = Static(self.init_text, classes="val")
+        self.value = Label(self.init_text, classes="val")
 
         yield Horizontal(
             Label(self.title, classes="lbl"),

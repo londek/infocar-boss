@@ -4,7 +4,7 @@ from textual.app import ComposeResult
 from textual.screen import Screen
 from textual.binding import Binding
 from textual.containers import Container, Center, Horizontal
-from textual.widgets import Static, Label
+from textual.widgets import Label
 import playsound3
 
 from datetime import datetime, timedelta
@@ -35,12 +35,6 @@ class MainScreen(Screen):
             padding: 2 6 1 6;
             width: 60;
             height: auto;
-        }
-
-        Center Static {
-            width: auto;
-            content-align: center middle;
-            align: center middle;
         }
 
         #searching_for {
@@ -91,25 +85,25 @@ class MainScreen(Screen):
         searching_for_text = self._compute_elapsed_text_safe()
 
         main_container = Container(
-            Center(Static(f"Searching for {searching_for_text}", id="searching_for")),
+            Center(Label(f"Searching for {searching_for_text}", id="searching_for")),
             StatPanel("Turnstile usage", id="turnstile"),
             StatPanel("All checks", id="all_checks"),
             StatPanel("Earliest ever exam date", id="earliest_ever"),
             StatPanel("Current earliest exam date", id="current_earliest"),
             StatPanel("Last found exam date", id="last_found"),
-            Static(),
+            Label(),
             Center(Label(f"{time.strftime('%Y-%m-%d %H:%M', reservation_date)} at {self.reservation['exam']['organizationUnitName']}")),
-            Center(Static(f"Searching dates: {self.cfg.date_from} → {self.cfg.date_to}")),
-            Center(Static(f"Searching hours: {self.cfg.hour_from} → {self.cfg.hour_to}")),
-            Static(),
+            Center(Label(f"Searching dates: {self.cfg.date_from} → {self.cfg.date_to}")),
+            Center(Label(f"Searching hours: {self.cfg.hour_from} → {self.cfg.hour_to}")),
+            Label(),
             Center(
                 Horizontal(
                     Spinner(id="spinner"),
-                    Static("Finding best time…", id="ticker_text"),
+                    Label("Finding best time…", id="ticker_text"),
                     id="ticker_container"
                 ),
             ),
-            Center(Static(id="last_error")),
+            Center(Label(id="last_error")),
             id="main_container",
         )
 
@@ -135,7 +129,7 @@ class MainScreen(Screen):
                 app_state.started_checking_at = datetime.now()
 
             searching_for = self._compute_elapsed_text_safe()
-            self.query_one("#searching_for", Static).update(f"Searching for {searching_for}")
+            self.query_one("#searching_for", Label).update(f"Searching for {searching_for}")
         except Exception:
             pass
 
@@ -147,7 +141,7 @@ class MainScreen(Screen):
 
         def _rotate_ticker_text_event() -> None:
             try:
-                ticker_text_widget: Static = self.query_one("#ticker_text")
+                ticker_text_widget: Label = self.query_one("#ticker_text")
                 ticker_text_widget.update(random.choice(FUNNY_TICKER_WAITING_TEXTS))
             except Exception:
                 pass
@@ -294,7 +288,7 @@ class MainScreen(Screen):
     def _update_elapsed_banner(self) -> None:
         try:
             elapsed = self._compute_elapsed_text_safe()
-            self.query_one("#searching_for", Static).update(f"Searching for {elapsed}")
+            self.query_one("#searching_for", Label).update(f"Searching for {elapsed}")
         except Exception:
             pass
 
