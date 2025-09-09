@@ -35,7 +35,7 @@ class Spinner(Widget):
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
         self._start_time: float = 0.0
         self._speed = max(0.1, float(speed))
-        # Frames for a classic spinner animation
+
         self._frames = (
             "⠋",
             "⠙",

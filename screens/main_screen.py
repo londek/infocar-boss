@@ -4,7 +4,7 @@ from textual.app import ComposeResult
 from textual.screen import Screen
 from textual.binding import Binding
 from textual.containers import Container, Center, Horizontal
-from textual.widgets import Static
+from textual.widgets import Static, Label
 import playsound3
 
 from datetime import datetime, timedelta
@@ -98,7 +98,7 @@ class MainScreen(Screen):
             StatPanel("Current earliest exam date", id="current_earliest"),
             StatPanel("Last found exam date", id="last_found"),
             Static(),
-            Center(Static(f"{time.strftime('%Y-%m-%d %H:%M', reservation_date)} at {self.reservation['exam']['organizationUnitName']}")),
+            Center(Label(f"{time.strftime('%Y-%m-%d %H:%M', reservation_date)} at {self.reservation['exam']['organizationUnitName']}")),
             Center(Static(f"Searching dates: {self.cfg.date_from} → {self.cfg.date_to}")),
             Center(Static(f"Searching hours: {self.cfg.hour_from} → {self.cfg.hour_to}")),
             Static(),
@@ -153,7 +153,7 @@ class MainScreen(Screen):
                 pass
 
         self._ticker_timer = self.set_interval(15.0, _rotate_ticker_text_event)
-        # Also update elapsed banner every 10s
+
         self.set_interval(10.0, self._update_elapsed_banner)
 
     def on_unmount(self) -> None:
@@ -260,6 +260,7 @@ class MainScreen(Screen):
         turn_panel.update_value(
             f"{self.session.turnstile_solve_count} (~${self.session.turnstile_solve_count * 1.2 / 1000:.3f})"
         )
+
         all_checks_panel.update_value(str(self.stats.all_checks))
         earliest_ever_panel.update_value(
             self.stats.earliest_ever_time.strftime("%Y-%m-%d %H:%M")
@@ -293,7 +294,7 @@ class MainScreen(Screen):
     def _update_elapsed_banner(self) -> None:
         try:
             elapsed = self._compute_elapsed_text_safe()
-            self.query_one("#searching_for", Static).update(f"Searching for ({elapsed})")
+            self.query_one("#searching_for", Static).update(f"Searching for {elapsed}")
         except Exception:
             pass
 
