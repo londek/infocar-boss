@@ -1,31 +1,12 @@
 from dataclasses import dataclass
 import random
-from urllib3.util.ssl_ import create_urllib3_context
 from capmonster_python import CapmonsterClient, TurnstileTask
-import requests
+from curl_cffi import requests as curl_requests
 import json
-from requests.adapters import HTTPAdapter
-import urllib3
 import time
 import re
 from urllib.parse import urlparse, parse_qs
 from datetime import datetime, timedelta
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
-class SSLAdapter(HTTPAdapter):
-    def __init__(self, ssl_context=None, **kwargs):
-        self.ssl_context = ssl_context
-        super().__init__(**kwargs)
-
-    def init_poolmanager(self, *args, **kwargs):
-        kwargs['ssl_context'] = self.ssl_context
-        return super().init_poolmanager(*args, **kwargs)
-
-    def proxy_manager_for(self, proxy, **proxy_kwargs):
-        # Ensure the same ssl_context is used when connecting to HTTPS proxies
-        proxy_kwargs['ssl_context'] = self.ssl_context
-        return super().proxy_manager_for(proxy, **proxy_kwargs)
 
 
 THEORY_EXAM_TYPE = 'theoryExams'
@@ -47,28 +28,9 @@ class AuthenticationError(Exception):
 
 class InfoCarSession:
     def __init__(self, capmonster_key, proxies=[]):
-        self.session = requests.session()
-
-        ctx = create_urllib3_context()
-        # Lower OpenSSL security level to allow smaller DH keys used by legacy servers
-        try:
-            ctx.set_ciphers('DEFAULT@SECLEVEL=1')
-        except Exception:
-            # Fallback for environments that don't support @SECLEVEL
-            ctx.set_ciphers('DEFAULT')
-
-        # Improve compatibility with legacy TLS servers when available
-        _ssl = __import__('ssl')
-        ctx.options |= getattr(_ssl, 'OP_LEGACY_SERVER_CONNECT', 0)
-
-        ctx.check_hostname = False
-        ctx.verify_mode = _ssl.CERT_NONE
-
-        adapter = SSLAdapter(ssl_context=ctx)
-        self.session.mount('https://', adapter)
-        self.session.mount('http://', adapter)
-
-        self.session.verify = False
+        # Use curl_cffi's requests-compatible session with browser impersonation for better compatibility
+        # with Cloudflare and similar protections.
+        self.session = curl_requests.Session(impersonate="chrome136")
 
         self.access_token = ""
         self.turnstile_token = ""
@@ -80,14 +42,16 @@ class InfoCarSession:
         self.proxies = proxies
 
     def login(self, username, password):
+        proxies = None
         if len(self.proxies) > 0:
-            self.session.proxies.update({
-                'https': random.choice(self.proxies)
-            })
+            p = random.choice(self.proxies)
+            proxies = {'http': p, 'https': p}
 
         resp = self.session.get(
             "https://info-car.pl/oauth2/login",
             allow_redirects=True,
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code != 200:
@@ -103,13 +67,13 @@ class InfoCarSession:
             "https://info-car.pl/oauth2/login",
             data={
                 "username": username,
-                "_csrf": [
-                    csrf,
-                    csrf
-                ],
+                "_csrf": csrf,
                 "password": password,
+                "_csrf": csrf,
             },
-            allow_redirects=False
+            allow_redirects=False,
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code != 302 and resp.status_code != 200:
@@ -117,12 +81,17 @@ class InfoCarSession:
 
         loc = resp.headers.get('Location', '')
 
+        if loc == "":
+            raise Exception("Login failed, no redirect location")
+
         if "?error=failure" in loc:
             raise Exception("Invalid credentials to Infocar")
 
         resp = self.session.get(
             "https://info-car.pl/oauth2/authorize?response_type=id_token%20token&client_id=client&state=am9zY0lXV1ZyY3VrdzlCazRxcVdGTjlIRzQ1NlFxTTdUaFJmbi5LQzZUaU5X&redirect_uri=https%3A%2F%2Finfo-car.pl%2Fnew%2Fassets%2Frefresh.html&scope=openid%20profile%20email%20resource.read&nonce=am9zY0lXV1ZyY3VrdzlCazRxcVdGTjlIRzQ1NlFxTTdUaFJmbi5LQzZUaU5X&prompt=none",
-            allow_redirects=False
+            allow_redirects=False,
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code != 302:
@@ -173,10 +142,10 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
         
+        proxies = None
         if len(self.proxies) > 0:
-            self.session.proxies.update({
-                'https': random.choice(self.proxies)
-            })
+            p = random.choice(self.proxies)
+            proxies = {'http': p, 'https': p}
 
         resp = self.session.get(
             f"https://info-car.pl/api/word/word-centers/reschedule-enabled/{word_id}",
@@ -187,6 +156,8 @@ class InfoCarSession:
                 "Content-Type": "application/json",
                 "Origin": "https://info-car.pl",
             },
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code != 200:
@@ -199,10 +170,10 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
  
+        proxies = None
         if len(self.proxies) > 0:
-            self.session.proxies.update({
-                'https': random.choice(self.proxies)
-            })
+            p = random.choice(self.proxies)
+            proxies = {'http': p, 'https': p}
 
         self.ensure_alive_turnstile()
         self.turnstile_uses += 1
@@ -228,7 +199,9 @@ class InfoCarSession:
                 "Origin": "https://info-car.pl",
                 "Content-Length": str(len(req_data))
             },
-            data=req_data
+            data=req_data,
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code == 401:
@@ -264,10 +237,10 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
 
+        proxies = None
         if len(self.proxies) > 0:
-            self.session.proxies.update({
-                'https': random.choice(self.proxies)
-            })
+            p = random.choice(self.proxies)
+            proxies = {'http': p, 'https': p}
 
         resp = self.session.get(
             "https://info-car.pl/api/word/reservations?limit=10&sort=exam.examDate&direction=DESC",
@@ -276,6 +249,8 @@ class InfoCarSession:
                 "Accept-Language": "pl-PL",
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0",
             },
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code != 200:
@@ -288,10 +263,10 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
         
+        proxies = None
         if len(self.proxies) > 0:
-            self.session.proxies.update({
-                'https': random.choice(self.proxies)
-            })
+            p = random.choice(self.proxies)
+            proxies = {'http': p, 'https': p}
 
         req_data = json.dumps({
             "updatedPracticeId": exam_id,
@@ -308,6 +283,8 @@ class InfoCarSession:
                 "Content-Length": str(len(req_data)),
             },
             data=req_data,
+            proxies=proxies,
+            verify=False,
         )
 
         if resp.status_code not in (200, 201):
