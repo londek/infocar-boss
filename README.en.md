@@ -28,15 +28,18 @@ Scanner and auto‑rebooker for practical exam slots at WORD (Info‑Car)
 </div>
 
 An intuitive terminal app that:
-- Logs into Info‑Car
-- Periodically scans available slots and picks the earliest within your date/time window
-- Automatically rebooks your reservation to a better slot
-- And does all that for about $1
+- logs into Info‑Car,
+- periodically scans slots and picks the earliest within your date/time window,
+- automatically rebooks your reservation to a better slot,
+- can scan using multiple accounts in rotation (faster, low cost),
+- and does all that for about $1.
 
 ## ✨ Key features
 
 - Automatic Turnstile solving (CapMonster) with usage counters and estimated cost
-- Polling every ~10s, selecting the earliest slot that matches your criteria
+- Round‑robin scanning across accounts: each account is checked roughly every ~15s;
+  with multiple accounts you get a check every few seconds overall (e.g., 3 accounts ≈ one check ~every 5s)
+- Selects the earliest slot that matches your date/time criteria
 - One‑click rebook from the TUI
 - Live stats in the UI:
   - total checks
@@ -93,6 +96,37 @@ On the first screen, enter:
 - the date range (YYYY‑MM‑DD) and time range (HH:MM).
 
 The app will save these to `config.json` so subsequent runs are faster (auto‑login).
+
+### 🚀 Faster scanning: multiple accounts
+
+You can add helper accounts for scanning only (the main account still performs the rebook):
+
+1) Create `accounts.txt` and put one account per line:
+
+```
+email@example.com:SuperPassword123!
+other@example.com:Another#Password
+```
+
+2) Run the app as usual (`python main.py`).
+
+The app scans sequentially across accounts (round‑robin): each account is checked roughly every ~15s,
+and with more accounts you get a check every few seconds overall (e.g., 3 accounts ≈ one check ~every 5s). The Turnstile stats show the sum across all sessions.
+
+If `accounts.txt` is empty or missing, the app behaves as before — uses only the main account.
+
+### 🧪 Account creator (generator)
+
+Built‑in tool for quickly creating and activating Info‑Car accounts via temporary email:
+
+```bash
+python account-creator.py
+```
+
+- Requires a CapMonster key (balance is checked),
+- uses mail.tm for temporary mailboxes,
+- automatically follows the activation link,
+- appends accounts to `accounts.txt` as `email:password`.
 
 ### 🌐 (Optional) Proxy
 

@@ -28,15 +28,18 @@ Skaner i auto‑przebooker terminów egzaminów praktycznych WORD (Info‑Car)
 </div>
 
 Intuicyjna aplikacja terminalowa, która:
-- Loguje się do Info‑Car
-- Cyklicznie skanuje terminy i wybiera najwcześniejszy w podanym oknie dat/godzin
-- Automatycznie przebookowuje Twoją rezerwację na lepszy termin
-- A to wszystko w cenie około $1
+- loguje się do Info‑Car,
+- cyklicznie skanuje terminy i wybiera najwcześniejszy w podanym oknie dat/godzin,
+- automatycznie przebookowuje Twoją rezerwację na lepszy termin,
+- potrafi skanować z wielu kont naraz (szybciej i tanio),
+- i robi to wszystko za ok. $1.
 
 ## ✨ Najważniejsze funkcje
 
 - Automatyczne rozwiązywanie Turnstile (CapMonster) z licznikami użyć i szacunkowym kosztem
-- Wyszukiwanie co ~10 s, wybór najwcześniejszego terminu zgodnego z kryteriami
+- Skanowanie w rotacji po kontach: każde konto sprawdzane jest mniej więcej co ~15 s;
+  przy wielu kontach aplikacja wykonuje sprawdzenie co kilka sekund (np. 3 konta ≈ jedno sprawdzenie co ~5 s)
+- Wybór najwcześniejszego terminu spełniającego Twoje kryteria (okno dat i godzin)
 - Jedno‑klikowe przebookowanie na znaleziony termin (z poziomu TUI)
 - Statystyki na żywo w UI:
   - liczba zapytań (All checks)
@@ -92,6 +95,37 @@ Na pierwszym ekranie podaj:
 - zakres dat (YYYY‑MM‑DD) i godzin (HH:MM).
 
 Aplikacja zapisze te informacje do `config.json`, by kolejne uruchomienia były szybsze (auto‑login).
+
+### 🚀 Szybsze skanowanie: wiele kont
+
+Możesz dodać konta pomocnicze do samego skanowania (główne konto nadal służy do przebookowania):
+
+1) Utwórz plik `accounts.txt` i wpisuj po jednej linii na konto w formacie:
+
+```
+email@example.com:SuperHaslo123!
+inne@example.com:InneHaslo#
+```
+
+2) Uruchom aplikację jak zwykle (`python main.py`).
+
+Aplikacja będzie sprawdzać terminy kolejno, rotując po kontach: każde konto jest sprawdzane mniej więcej co ~15 s,
+a przy większej liczbie kont pojawia się sprawdzenie co kilka sekund (np. 3 konta ≈ jedno sprawdzenie co ~5 s). Licznik Turnstile pokazuje sumę użyć ze wszystkich sesji.
+
+Jeśli nie dodasz żadnego konta do `accounts.txt`, program działa jak dotąd — używa tylko konta głównego.
+
+### 🧪 Kreator kont (generator)
+
+Wbudowane narzędzie do szybkiego tworzenia kont Info‑Car (z aktywacją przez tymczasową pocztę):
+
+```bash
+python account-creator.py
+```
+
+- Wymaga klucza CapMonster
+- korzysta z mail.tm do tymczasowych skrzynek
+- automatycznie klika link aktywacyjny
+- dopisuje konta do `accounts.txt` w formacie `email:hasło`
 
 ### 🌐 (Opcjonalnie) Proxy
 
