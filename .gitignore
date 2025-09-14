@@ -1,4 +1,5 @@
 proxies.txt
+accounts.txt
 config.json
 .venv
 __pycache__/

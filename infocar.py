@@ -15,6 +15,7 @@ PRACTICE_EXAM_TYPE = 'practiceExams'
 MAX_TURNSTILE_USES = 30
 MAX_TURNSTILE_LIFETIME = 300
 
+
 @dataclass
 class Exam:
     id: str
@@ -28,8 +29,6 @@ class AuthenticationError(Exception):
 
 class InfoCarSession:
     def __init__(self, capmonster_key, proxies=[]):
-        # Use curl_cffi's requests-compatible session with browser impersonation for better compatibility
-        # with Cloudflare and similar protections.
         self.session = curl_requests.Session(impersonate="chrome136")
 
         self.access_token = ""
@@ -41,11 +40,14 @@ class InfoCarSession:
 
         self.proxies = proxies
 
-    def login(self, username, password):
-        proxies = None
+    def _choose_proxy(self):
         if len(self.proxies) > 0:
             p = random.choice(self.proxies)
-            proxies = {'http': p, 'https': p}
+            return {'http': p, 'https': p}
+        return None
+
+    def login(self, username, password):
+        proxies = self._choose_proxy()
 
         resp = self.session.get(
             "https://info-car.pl/oauth2/login",
@@ -112,9 +114,9 @@ class InfoCarSession:
             raise Exception("Access token not found in authorization redirect")
         self.access_token = token_list[0]
 
-    def solve_turnstile(self):
+    def solve_turnstile(self, website_url: str = "https://info-car.pl/new/konto"):
         task = TurnstileTask(
-            websiteURL="https://info-car.pl/new/konto",
+            websiteURL=website_url,
             websiteKey="0x4AAAAAABm6HHqkjoB_Yn_a",
         )
 
@@ -124,14 +126,14 @@ class InfoCarSession:
         self.turnstile_solve_count += 1
         return result["token"]
 
-    def ensure_alive_turnstile(self):
+    def ensure_alive_turnstile(self, website_url: str = "https://info-car.pl/new/konto"):
         if (
             self.turnstile_token == "" or
             self.turnstile_uses >= MAX_TURNSTILE_USES or
             self.turnstile_date is None or
             (time.time() - self.turnstile_date) >= MAX_TURNSTILE_LIFETIME
         ):
-            self.turnstile_token = self.solve_turnstile()
+            self.turnstile_token = self.solve_turnstile(website_url)
             self.turnstile_uses = 0
             self.turnstile_date = time.time()
 
@@ -142,10 +144,7 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
         
-        proxies = None
-        if len(self.proxies) > 0:
-            p = random.choice(self.proxies)
-            proxies = {'http': p, 'https': p}
+        proxies = self._choose_proxy()
 
         resp = self.session.get(
             f"https://info-car.pl/api/word/word-centers/reschedule-enabled/{word_id}",
@@ -170,10 +169,7 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
  
-        proxies = None
-        if len(self.proxies) > 0:
-            p = random.choice(self.proxies)
-            proxies = {'http': p, 'https': p}
+        proxies = self._choose_proxy()
 
         self.ensure_alive_turnstile()
         self.turnstile_uses += 1
@@ -237,10 +233,7 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
 
-        proxies = None
-        if len(self.proxies) > 0:
-            p = random.choice(self.proxies)
-            proxies = {'http': p, 'https': p}
+        proxies = self._choose_proxy()
 
         resp = self.session.get(
             "https://info-car.pl/api/word/reservations?limit=10&sort=exam.examDate&direction=DESC",
@@ -263,10 +256,7 @@ class InfoCarSession:
         if self.access_token == "":
             raise Exception("User is not authenticated")
         
-        proxies = None
-        if len(self.proxies) > 0:
-            p = random.choice(self.proxies)
-            proxies = {'http': p, 'https': p}
+        proxies = self._choose_proxy()
 
         req_data = json.dumps({
             "updatedPracticeId": exam_id,
@@ -289,4 +279,83 @@ class InfoCarSession:
 
         if resp.status_code not in (200, 201):
             raise Exception(f"Reschedule request failed with status code {resp.status_code}: {resp.text}")
+
+    def register(self, email: str, password: str, first_name: str, surname: str) -> None:
+        proxies = self._choose_proxy()
+
+        resp = self.session.get(
+            "https://info-car.pl/new/rejestracja/formularz",
+            allow_redirects=False,
+            proxies=proxies,
+            verify=False,
+        )
+
+        if resp.status_code != 200:
+            raise Exception(f"Request failed with status code {resp.status_code}: {resp.text}")
+
+        # Ensure a fresh Turnstile token for the registration page
+        self.ensure_alive_turnstile("https://info-car.pl/new/rejestracja/formularz")
+        self.turnstile_uses += 1
+
+        payload = {
+            "acceptances": ["INFOS", "RULES"],
+            "email": email,
+            "firstName": first_name,
+            "surname": surname,
+            "id": None,
+            "password": password,
+            "passwordRepetition": password,
+        }
+
+        data_str = json.dumps(payload)
+        resp = self.session.post(
+            "https://info-car.pl/api/account-management/account-management/individual-client",
+            headers={
+                "Accept": "application/json, text/plain, */*",
+                "Accept-Language": "pl-PL",
+                "Content-Type": "application/json",
+                "Origin": "https://info-car.pl",
+                "Referer": "https://info-car.pl/new/rejestracja/formularz",
+                "X-CF-Turnstile": self.turnstile_token,
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+                "Content-Length": str(len(data_str)),
+            },
+            data=data_str,
+            proxies=proxies,
+            verify=False,
+        )
+
+        if resp.status_code != 201:
+            raise Exception(f"Register request failed with status code {resp.status_code}: {resp.text}")
+
+    def activate_client(self, activation_id: str) -> None:
+        """Activate a newly-created account using the activation UUID."""
+        proxies = self._choose_proxy()
+
+        self.session.get(
+            f"https://info-car.pl/new/aktywacja/{activation_id}",
+            allow_redirects=True,
+            proxies=proxies,
+            verify=False,
+        )
+
+        body = activation_id
+        resp = self.session.post(
+            f"https://info-car.pl/api/account-management/account-management/client/activate/{activation_id}",
+            headers={
+                "Accept": "application/json, text/plain, */*",
+                "Accept-Language": "pl-PL",
+                "Content-Type": "text/plain",
+                "Origin": "https://info-car.pl",
+                "Referer": f"https://info-car.pl/new/aktywacja/{activation_id}",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+                "Content-Length": str(len(body)),
+            },
+            data=body,
+            proxies=proxies,
+            verify=False,
+        )
+
+        if resp.status_code != 200:
+            raise Exception(f"Activation failed with status code {resp.status_code}: {resp.text}")
 
