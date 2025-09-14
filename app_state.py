@@ -2,11 +2,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, Any, TYPE_CHECKING
+from typing import Optional, Any, TYPE_CHECKING, List
 
+# Avoid runtime import cycle by using forward reference string for type hints
 if TYPE_CHECKING:
     from infocar import InfoCarSession
     from config_manager import AppConfig
+
+
+@dataclass
+class CheckingAccount:
+    email: str
+    password: str
+    session: Optional["InfoCarSession"] = None
 
 
 @dataclass
@@ -19,11 +27,13 @@ class Stats:
 
 @dataclass
 class AppState:
-    """Global app state to persist across screens."""
-    # Avoid runtime import cycle by using forward reference string for type hints
     session: Optional["InfoCarSession"] = None
     stats: Stats = field(default_factory=Stats)
+
     # Optional convenience holders
     reservation: Optional[dict[str, Any]] = None
     cfg: Optional["AppConfig"] = None
     started_checking_at: Optional[datetime] = None
+
+    # List of additional accounts to use for exam checking (round-robin)
+    checking_accounts: List[CheckingAccount] = field(default_factory=list)
