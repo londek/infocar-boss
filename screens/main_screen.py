@@ -90,6 +90,7 @@ class MainScreen(Screen):
             Center(Label(f"Searching for {searching_for_text}", id="searching_for")),
             StatPanel("Turnstile usage", id="turnstile"),
             StatPanel("All checks", id="all_checks"),
+            StatPanel("Polling rate", id="polling_rate"),
             StatPanel("Earliest ever exam date", id="earliest_ever"),
             StatPanel("Current earliest exam date", id="current_earliest"),
             StatPanel("Last found exam date", id="last_found"),
@@ -296,6 +297,7 @@ class MainScreen(Screen):
     def update_panels(self) -> None:
         turn_panel: StatPanel = self.query_one("#turnstile")
         all_checks_panel: StatPanel = self.query_one("#all_checks")
+        polling_panel: StatPanel = self.query_one("#polling_rate")
         earliest_ever_panel: StatPanel = self.query_one("#earliest_ever")
         current_earliest_panel: StatPanel = self.query_one("#current_earliest")
         last_found_panel: StatPanel = self.query_one("#last_found")
@@ -310,6 +312,12 @@ class MainScreen(Screen):
         turn_panel.update_value(
             f"{total_turnstiles} (~${total_turnstiles * 1.2 / 1000:.3f})"
         )
+
+        app_state: AppState = getattr(self.app, "state")
+        n = len(app_state.checking_accounts) if getattr(app_state, "checking_accounts", None) else 0
+        n_eff = n if n > 0 else 1
+        delay = math.ceil(15 / n_eff)
+        polling_panel.update_value(f"~{delay}s per request")
 
         all_checks_panel.update_value(str(self.stats.all_checks))
         earliest_ever_panel.update_value(
@@ -370,7 +378,7 @@ class MainScreen(Screen):
 
     def _load_checking_accounts(self) -> None:
         app_state: AppState = getattr(self.app, "state")
-        
+
         if getattr(app_state, "checking_accounts", None) and len(app_state.checking_accounts) > 0:
             return
         
